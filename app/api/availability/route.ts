@@ -1,17 +1,7 @@
+import crypto from 'node:crypto'
 import { HOLD_MINUTES, validateBookingRequest, type BookingRequest } from '@/lib/booking'
-
-function hash(input: string) {
-  let h = 0
-  for (let i = 0; i < input.length; i++) {
-    h = (h * 31 + input.charCodeAt(i)) | 0
-  }
-  return Math.abs(h)
-}
-
-function isSlotFree(req: BookingRequest) {
-  const key = `${req.tables.join('-')}|${req.date}|${req.start}|${req.duration}`
-  return hash(key) % 4 !== 0
-}
+import { guestKey } from '@/lib/session'
+import { isFree, withDb } from '@/lib/store'
 
 export async function POST(request: Request) {
   let body: BookingRequest
@@ -20,15 +10,26 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ available: false })
   }
+  if (!validateBookingRequest(body)) return Response.json({ available: false })
 
-  await new Promise((resolve) => setTimeout(resolve, 900))
-
-  if (!validateBookingRequest(body) || !isSlotFree(body)) {
-    return Response.json({ available: false })
+  const req: BookingRequest = {
+    tableTypeId: body.tableTypeId,
+    tables: body.tables,
+    date: body.date,
+    start: body.start,
+    duration: body.duration,
+    guests: body.guests,
   }
+  const owner = (await guestKey(true)) as string
+  const hold = await withDb((db) => {
+    if (!isFree(db, req, owner)) return null
+    // Bitta brauzer bir vaqtda faqat bitta joyni ushlab turadi.
+    db.holds = db.holds.filter((h) => h.owner !== owner)
+    const h = { ...req, id: crypto.randomUUID(), owner, expiresAt: Date.now() + HOLD_MINUTES * 60 * 1000 }
+    db.holds.push(h)
+    return h
+  }, true)
 
-  return Response.json({
-    available: true,
-    holdExpiresAt: Date.now() + HOLD_MINUTES * 60 * 1000,
-  })
+  if (!hold) return Response.json({ available: false })
+  return Response.json({ available: true, holdId: hold.id, holdExpiresAt: hold.expiresAt })
 }

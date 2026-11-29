@@ -1,5 +1,6 @@
 'use client'
 
+import { withBase } from '@/lib/base'
 import Image from 'next/image'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatSom } from '@/lib/booking'
@@ -47,7 +48,7 @@ function FoodCard({ item }: { item: MenuItem }) {
   return (
     <article className="flex gap-4 rounded-3xl border bg-card p-3 sm:flex-col sm:p-0 sm:overflow-hidden">
       <div className="relative size-28 shrink-0 overflow-hidden rounded-2xl sm:aspect-[4/3] sm:size-auto sm:w-full sm:rounded-none">
-        <Image src={item.image} alt={item.name} fill sizes="(min-width: 640px) 33vw, 112px" className="object-cover" />
+        <Image src={withBase(item.image)} alt={item.name} fill sizes="(min-width: 640px) 33vw, 112px" className="object-cover" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 py-1 sm:p-4 sm:pt-0">
         <div className="flex flex-col gap-1">

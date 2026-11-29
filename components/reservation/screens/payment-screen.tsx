@@ -1,5 +1,6 @@
 'use client'
 
+import { withBase } from '@/lib/base'
 import { Loader2, Lock, RotateCcw, TimerOff, CalendarX2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,7 @@ import { PaymentMethodPicker, type CardDetails, type PaymentMethod } from '@/com
 import { ScreenHeader } from '@/components/reservation/screen-header'
 import { StateCard } from '@/components/reservation/state-card'
 import { StickyAction } from '@/components/reservation/sticky-action'
-import { DEPOSIT_PER_GUEST_HOUR, formatNumber, formatSom, getTableType } from '@/lib/booking'
+import { DEPOSIT_PER_GUEST_HOUR, formatNumber, formatSom, getTableType, type Booking } from '@/lib/booking'
 
 function formatPhone(digits: string) {
   const d = digits.slice(0, 9)
@@ -74,7 +75,7 @@ export function PaymentScreen() {
             size="lg"
             className="h-14 w-full rounded-2xl text-base font-semibold"
             onClick={() => {
-              updateDraft({ holdExpiresAt: null })
+              updateDraft({ holdExpiresAt: null, holdId: null })
               goTo('schedule')
             }}
           >
@@ -97,35 +98,37 @@ export function PaymentScreen() {
 
   async function pay() {
     setSubmitted(true)
-    if (hasErrors || !request || !draft.holdExpiresAt) return
+    if (hasErrors || !request || !draft.holdExpiresAt || !draft.holdId) return
     setPaying(true)
     try {
-      const res = await fetch('/api/payment', {
+      const res = await fetch(withBase('/api/payment'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           booking: request,
-          holdExpiresAt: draft.holdExpiresAt,
+          holdId: draft.holdId,
           name,
           phone: `+998${phone}`,
           method,
           card: method === 'card' ? card : undefined,
         }),
       })
-      const data: { success: boolean; bookingId?: string; deposit?: number } = await res.json()
+      const data: { success: boolean; bookingId?: string; deposit?: number; booking?: Booking } = await res.json()
       if (!data.success || !data.bookingId) {
         setStatus('failed')
         return
       }
-      confirmBooking({
-        ...request,
-        id: data.bookingId,
-        name: name.trim(),
-        phone: `+998 ${formatPhone(phone)}`,
-        deposit: data.deposit ?? deposit,
-        servicePct: type.servicePct,
-        createdAt: Date.now(),
-      })
+      confirmBooking(
+        data.booking ?? {
+          ...request,
+          id: data.bookingId,
+          name: name.trim(),
+          phone: `+998 ${formatPhone(phone)}`,
+          deposit: data.deposit ?? deposit,
+          servicePct: type.servicePct,
+          createdAt: Date.now(),
+        },
+      )
       goTo('success')
     } catch {
       setStatus('failed')

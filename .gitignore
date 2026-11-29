@@ -39,3 +39,6 @@ next-env.d.ts
 # database (SQLite lokal fayllari)
 prisma/*.db
 prisma/*.db-journal
+
+# server ma'lumotlari
+/data/

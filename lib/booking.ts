@@ -148,6 +148,8 @@ export type Booking = BookingRequest & {
   deposit: number
   servicePct: number
   createdAt: number
+  status?: 'CONFIRMED' | 'CANCELLED'
+  method?: string
 }
 
 export function getBookingEnd(booking: Pick<Booking, 'date' | 'start' | 'duration'>) {

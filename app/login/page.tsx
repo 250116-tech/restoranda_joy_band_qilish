@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { withBase } from '@/lib/base';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,7 +21,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const res = await fetch('/api/auth', {
+      const res = await fetch(withBase('/api/auth'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -35,12 +37,11 @@ export default function LoginPage() {
 
       if (!res.ok) {
         setError(data.error || 'Xatolik yuz berdi');
-        setLoading(false);
         return;
       }
 
-      localStorage.setItem('navroz_user', JSON.stringify(data.user));
       router.push(data.user.role === 'ADMIN' ? '/admin' : '/');
+      router.refresh();
     } catch {
       setError('Server bilan ulanishda xatolik');
     } finally {
@@ -49,19 +50,19 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-stone-900 border border-amber-500/30 rounded-2xl p-8 shadow-2xl">
+    <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-card border rounded-2xl p-8 shadow-2xl">
         <div className="text-center mb-6">
-          <h1 className="text-2xl font-bold text-amber-400">
+          <h1 className="text-2xl font-bold text-primary">
             Navro&apos;z Restorani
           </h1>
-          <p className="text-stone-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             {isRegister ? "Yangi hisob yaratish" : "Tizimga kirish"}
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/40 text-red-300 text-sm">
+          <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive/40 text-destructive text-sm">
             {error}
           </div>
         )}
@@ -70,64 +71,73 @@ export default function LoginPage() {
           {isRegister && (
             <>
               <div>
-                <label className="block text-sm text-stone-300 mb-1">
+                <label htmlFor="fullName" className="block text-sm text-foreground mb-1">
                   To&apos;liq ism-familiya
                 </label>
                 <input
+                  id="fullName"
                   type="text"
+                  autoComplete="name"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Azizbek Karimov"
-                  className="w-full px-4 py-2.5 rounded-lg bg-stone-800 border border-stone-700 focus:border-amber-400 outline-none"
+                  className="w-full px-4 py-2.5 rounded-lg bg-background border border-input focus:border-primary focus:ring-2 focus:ring-ring/30 outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-sm text-stone-300 mb-1">
+                <label htmlFor="phone" className="block text-sm text-foreground mb-1">
                   Telefon raqam
                 </label>
                 <input
+                  id="phone"
                   type="tel"
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+998 90 123 45 67"
-                  className="w-full px-4 py-2.5 rounded-lg bg-stone-800 border border-stone-700 focus:border-amber-400 outline-none"
+                  className="w-full px-4 py-2.5 rounded-lg bg-background border border-input focus:border-primary focus:ring-2 focus:ring-ring/30 outline-none"
                 />
               </div>
             </>
           )}
 
           <div>
-            <label className="block text-sm text-stone-300 mb-1">
+            <label htmlFor="email" className="block text-sm text-foreground mb-1">
               Elektron pochta
             </label>
             <input
+              id="email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="misol@navroz.uz"
-              className="w-full px-4 py-2.5 rounded-lg bg-stone-800 border border-stone-700 focus:border-amber-400 outline-none"
+              className="w-full px-4 py-2.5 rounded-lg bg-background border border-input focus:border-primary focus:ring-2 focus:ring-ring/30 outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-sm text-stone-300 mb-1">Parol</label>
+            <label htmlFor="password" className="block text-sm text-foreground mb-1">Parol</label>
             <input
+              id="password"
               type="password"
+              autoComplete={isRegister ? 'new-password' : 'current-password'}
+              minLength={isRegister ? 6 : undefined}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-4 py-2.5 rounded-lg bg-stone-800 border border-stone-700 focus:border-amber-400 outline-none"
+              className="w-full px-4 py-2.5 rounded-lg bg-background border border-input focus:border-primary focus:ring-2 focus:ring-ring/30 outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-semibold transition disabled:opacity-50"
+            className="w-full py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition disabled:opacity-50"
           >
             {loading
               ? 'Yuklanmoqda...'
@@ -137,7 +147,13 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 text-center text-sm text-stone-400">
+        <p className="mt-4 text-center text-sm">
+          <Link href="/" className="text-primary hover:underline">
+            Bosh sahifaga qaytish
+          </Link>
+        </p>
+
+        <div className="mt-4 text-center text-sm text-muted-foreground">
           {isRegister ? 'Hisobingiz bormi?' : "Hali ro'yxatdan o'tmaganmisiz?"}{' '}
           <button
             type="button"
@@ -145,7 +161,7 @@ export default function LoginPage() {
               setIsRegister(!isRegister);
               setError('');
             }}
-            className="text-amber-400 hover:underline font-medium"
+            className="text-primary hover:underline font-medium"
           >
             {isRegister ? 'Kirish' : "Ro'yxatdan o'tish"}
           </button>

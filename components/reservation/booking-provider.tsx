@@ -1,12 +1,12 @@
 'use client'
 
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { withBase } from '@/lib/base'
 import {
   calcDeposit,
   getAdjacentTables,
   getCapacity,
   getTableType,
-  toIsoDate,
   type Booking,
   type BookingRequest,
   type TableTypeId,
@@ -24,6 +24,7 @@ export type Draft = {
   duration: number
   guests: number
   holdExpiresAt: number | null
+  holdId: string | null
 }
 
 const EMPTY_DRAFT: Draft = {
@@ -35,6 +36,7 @@ const EMPTY_DRAFT: Draft = {
   duration: 2,
   guests: 2,
   holdExpiresAt: null,
+  holdId: null,
 }
 
 type BookingContextValue = {
@@ -52,36 +54,17 @@ type BookingContextValue = {
   startNewBooking: () => void
   toRequest: () => BookingRequest | null
   confirmBooking: (booking: Booking) => void
+  refreshBookings: () => Promise<void>
+  cancelBooking: (id: string) => Promise<string | null>
 }
 
 const BookingContext = createContext<BookingContextValue | null>(null)
-
-function seedBookings(): Booking[] {
-  const past = new Date()
-  past.setDate(past.getDate() - 12)
-  return [
-    {
-      id: 'NV-418205',
-      tableTypeId: '4',
-      tables: [27],
-      date: toIsoDate(past),
-      start: '19:00',
-      duration: 2,
-      guests: 4,
-      name: 'Mehmon',
-      phone: '+998 90 000-00-00',
-      deposit: calcDeposit(4, 2),
-      servicePct: 12,
-      createdAt: past.getTime(),
-    },
-  ]
-}
 
 export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [screen, setScreen] = useState<Screen>('table')
   const [mainTab, setMainTab] = useState<MainTab>('home')
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
-  const [bookings, setBookings] = useState<Booking[]>(seedBookings)
+  const [bookings, setBookings] = useState<Booking[]>([])
   const [lastBookingId, setLastBookingId] = useState<string | null>(null)
 
   const type = draft.tableTypeId ? getTableType(draft.tableTypeId) : null
@@ -127,9 +110,29 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
   }, [draft, tables])
 
   const confirmBooking = useCallback((booking: Booking) => {
-    setBookings((prev) => [booking, ...prev])
+    setBookings((prev) => [booking, ...prev.filter((b) => b.id !== booking.id)])
     setLastBookingId(booking.id)
-    setDraft((prev) => ({ ...prev, holdExpiresAt: null }))
+    setDraft((prev) => ({ ...prev, holdExpiresAt: null, holdId: null }))
+  }, [])
+
+  // Bronlar serverda saqlanadi: sahifa yangilansa ham yo'qolmaydi.
+  const refreshBookings = useCallback(async () => {
+    try {
+      const res = await fetch(withBase('/api/bookings'), { cache: 'no-store' })
+      if (res.ok) setBookings((await res.json()).bookings ?? [])
+    } catch {}
+  }, [])
+
+  useEffect(() => {
+    refreshBookings()
+  }, [refreshBookings])
+
+  const cancelBooking = useCallback(async (id: string) => {
+    const res = await fetch(withBase(`/api/bookings?id=${encodeURIComponent(id)}`), { method: 'DELETE' })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) return data.error || 'Bekor qilib bo‘lmadi'
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'CANCELLED' } : b)))
+    return null
   }, [])
 
   const lastBooking = bookings.find((b) => b.id === lastBookingId) ?? null
@@ -149,6 +152,8 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     startNewBooking,
     toRequest,
     confirmBooking,
+    refreshBookings,
+    cancelBooking,
   }
 
   return <BookingContext.Provider value={value}>{children}</BookingContext.Provider>

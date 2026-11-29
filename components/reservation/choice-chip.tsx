@@ -8,14 +8,16 @@ type ChoiceChipProps = {
   children: React.ReactNode
   className?: string
   disabled?: boolean
+  label?: string
 }
 
-export function ChoiceChip({ selected, onSelect, children, className, disabled }: ChoiceChipProps) {
+export function ChoiceChip({ selected, onSelect, children, className, disabled, label }: ChoiceChipProps) {
   return (
     <button
       type="button"
       role="radio"
       aria-checked={selected}
+      aria-label={label}
       disabled={disabled}
       onClick={onSelect}
       className={cn(

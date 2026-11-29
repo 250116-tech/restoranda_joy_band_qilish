@@ -1,5 +1,6 @@
 'use client'
 
+import { withBase } from '@/lib/base'
 import { ArrowRight, Plus } from 'lucide-react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
@@ -11,7 +12,7 @@ export function HomeSection() {
   const { bookings, startNewBooking, openMain, lastBooking } = useBooking()
   const now = Date.now()
   const upcoming = bookings
-    .filter((b) => getBookingEnd(b).getTime() > now)
+    .filter((b) => b.status !== 'CANCELLED' && getBookingEnd(b).getTime() > now)
     .sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`))
   const next = upcoming[0]
 
@@ -40,7 +41,7 @@ export function HomeSection() {
           </Button>
         </div>
         <Image
-          src="/menu/osh.png"
+          src={withBase('/menu/osh.png')}
           alt=""
           width={480}
           height={480}

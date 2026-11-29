@@ -1,5 +1,6 @@
 'use client'
 
+import { withBase } from '@/lib/base'
 import { uz } from 'date-fns/locale'
 import { Clock, Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -68,14 +69,14 @@ export function ScheduleScreen() {
     setChecking(true)
     setFailed(false)
     try {
-      const res = await fetch('/api/availability', {
+      const res = await fetch(withBase('/api/availability'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request),
       })
-      const data: { available: boolean; holdExpiresAt?: number } = await res.json()
-      if (data.available && data.holdExpiresAt) {
-        updateDraft({ holdExpiresAt: data.holdExpiresAt })
+      const data: { available: boolean; holdExpiresAt?: number; holdId?: string } = await res.json()
+      if (data.available && data.holdExpiresAt && data.holdId) {
+        updateDraft({ holdExpiresAt: data.holdExpiresAt, holdId: data.holdId })
         goTo('payment')
         return
       }
