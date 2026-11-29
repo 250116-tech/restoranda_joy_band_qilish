@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  fullName  String
+  email     String    @unique
+  phone     String?
+  password  String
+  role      String    @default("USER") // USER yoki ADMIN
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+}
+
+model Table {
+  id          Int       @id @default(autoincrement())
+  number      Int       @unique
+  capacity    Int
+  location    String    // Asosiy zal, VIP xona, Terrasa
+  isAvailable Boolean   @default(true)
+  bookings    Booking[]
+}
+
+model MenuItem {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String
+  price       Int
+  category    String   // Milliy taomlar, Kaboblar, Salatlar, Ichimliklar
+  image       String
+  isAvailable Boolean  @default(true)
+}
+
+model Booking {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tableId    Int
+  table      Table    @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  guestName  String
+  guestPhone String
+  date       String
+  timeSlot   String
+  guests     Int
+  deposit    Int      @default(50000)
+  status     String   @default("CONFIRMED") // PENDING, CONFIRMED, CANCELLED
+  notes      String?
+  createdAt  DateTime @default(now())
+}
