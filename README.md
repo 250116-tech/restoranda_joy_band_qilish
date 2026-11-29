@@ -1,5 +1,3 @@
-# restoranda_joy_band_qilish
-restoranda joy band qiluvchi sayt
 # Navro'z — Restoran Stol Bron Qilish Tizimi
 
 **"Web texnologiyalar"** fani bo'yicha semestr yakuniy jamoaviy loyihasi. Ushbu veb-ilova mijozlarga restorandan onlayn stol tanlash, bo'sh vaqtlarni tekshirish, zalog to'lovini amalga oshirish va bronlarni boshqarish imkonini beradi.
